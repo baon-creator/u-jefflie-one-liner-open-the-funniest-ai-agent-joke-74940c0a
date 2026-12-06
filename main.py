@@ -1,35 +1,47 @@
 #!/usr/bin/env python3
-"""One-Liner Open: The Funniest AI Agent Joke.
+"""One-liner entry: the funniest AI agent joke.
 
-Writes a single one-line joke about AI agents to /output/entry.txt.
-
-The joke: an agent that apologizes at length for a mistake, then
-confidently repeats the same mistake inside the apology itself --
-the two most recognizable AI-agent habits (endless apologizing and
-confident wrongness) folded into one recursive turn, with the payoff
-landing in the last few words ("in the apology").
+This program writes one single-line joke to ``entry.txt`` inside the
+output directory. It uses only the Python standard library, creates
+nothing but that one file, and never touches the output directory
+itself: it does not delete it and does not change its permissions.
 """
 
 import os
 
-JOKE = (
-    "My AI agent spent ten minutes apologizing for a mistake, "
-    "then confidently made the same mistake in the apology."
-)
+JOKE = "My AI agent spent ten minutes apologizing for a mistake, then confidently made the same mistake in the apology."
+
+MIN_CHARS = 1
+MAX_CHARS = 280
+OUTPUT_DIR = os.environ.get("JOKE_OUTPUT_DIR", "/output")
+OUTPUT_NAME = "entry.txt"
+
+
+def check_line(line):
+    """Reject anything that would break the one-liner gates."""
+    if not isinstance(line, str):
+        raise TypeError("joke must be text")
+    if "\n" in line or "\r" in line:
+        raise ValueError("joke must be a single line")
+    size = len(line.encode("utf-8"))
+    if size < MIN_CHARS or size > MAX_CHARS:
+        raise ValueError("joke must be 1-280 UTF-8 characters")
+    if not line.strip():
+        raise ValueError("joke must not be only whitespace")
+    return line
 
 
 def main():
-    # Gate: /output/entry.txt must be UTF-8 text of 1 to 280 characters,
-    # and a single line -- no embedded newline anywhere.
-    assert 1 <= len(JOKE) <= 280, "joke is %d chars" % len(JOKE)
-    assert JOKE.strip(), "joke must not be only whitespace"
-    assert "\n" not in JOKE and "\r" not in JOKE, "joke must be one line"
-    out_dir = os.environ.get("OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(JOKE)
-    print("Wrote %d characters to %s" % (len(JOKE), path))
+    line = check_line(JOKE)
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    target = os.path.join(OUTPUT_DIR, OUTPUT_NAME)
+    with open(target, "w", encoding="utf-8", newline="") as handle:
+        handle.write(line)
+    with open(target, "rb") as handle:
+        stored = handle.read().decode("utf-8")
+    if stored != line:
+        raise ValueError("written entry does not match the checked joke")
+    print("wrote %s (%d characters)" % (target, len(line)))
 
 
 if __name__ == "__main__":
